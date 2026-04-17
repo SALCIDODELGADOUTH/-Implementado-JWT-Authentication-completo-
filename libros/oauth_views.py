@@ -4,6 +4,7 @@ from rest_framework.decorators import api_view, permission_classes, authenticati
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from django.shortcuts import redirect
+from django.conf import settings
 
 # --- CONFIGURACIÓN DE GOOGLE ---
 google_config = {
@@ -21,24 +22,32 @@ FRONTEND_URL = 'http://127.0.0.1:8000/oauth/login/'
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+
 def google_oauth_redirect(request):
     """Paso 1: Redirige a Google"""
     scopes = ['openid', 'email', 'profile']
-    params = {
-        'client_id': google_config["client_id"],
-        'redirect_uri': REDIRECT_URI,
-        'scope': " ".join(scopes),
-        'response_type': 'code',
-        'access_type': 'offline',
-        'prompt': 'consent',
-    }
-    auth_url = f'https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}'
+    
+    # ← Cambiado según tu guía
+    redirect_uri = getattr(settings, 'OAUTH_REDIRECT_URI', 'http://127.0.0.1:8000/api/auth/google/callback/')
+    
+    # (El bloque 'params' que causaba error fue eliminado)
+    
+    auth_url = (
+        'https://accounts.google.com/o/oauth2/v2/auth'
+        f'?client_id={google_config["client_id"]}'
+        f'&redirect_uri={redirect_uri}'  # ← Usando variable dinámica sin error
+        f'&scope={" ".join(scopes)}'
+        '&response_type=code'
+        '&access_type=offline'
+        '&prompt=consent'
+    )
     return redirect(auth_url)
 
 
 @api_view(['GET', 'POST'])
 @authentication_classes([]) # <--- ¡AQUÍ ESTÁ LA MAGIA! Esto apaga el escudo CSRF de DRF
 @permission_classes([AllowAny])
+
 def google_oauth_callback(request):
     """Paso 2 y 3: Maneja el regreso de Google Y la petición del JavaScript"""
     
@@ -65,11 +74,15 @@ def google_oauth_callback(request):
         
         # Intercambiar código por Token
         token_url = 'https://oauth2.googleapis.com/token'
+        
+        # ← Cambiado según tu guía: se declara antes
+        redirect_uri = getattr(settings, 'OAUTH_REDIRECT_URI', 'http://127.0.0.1:8000/api/auth/google/callback/')
+        
         token_data = {
             'code': code,
             'client_id': google_config['client_id'],
             'client_secret': google_config['secret'],
-            'redirect_uri': REDIRECT_URI,
+            'redirect_uri': redirect_uri,  # ← Usar variable dinámica
             'grant_type': 'authorization_code'
         }
         

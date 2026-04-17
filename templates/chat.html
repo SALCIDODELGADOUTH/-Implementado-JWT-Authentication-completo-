@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat en Vivo - Biblioteca</title>
+</head>
+<body style="font-family: Arial; padding: 20px;">
+
+    <h2>Chat de la Biblioteca 💬</h2>
+    
+    <div id="chat-messages" style="border: 1px solid #ccc; height: 300px; overflow-y: scroll; padding: 10px; margin-bottom: 10px; background: #f9f9f9;"></div>
+
+    <input type="text" id="mensaje-input" placeholder="Escribe un mensaje aquí..." style="padding: 10px; font-size: 16px; width: 70%;">
+    <button onclick="enviarMensajeBtn()" style="padding: 10px; font-size: 16px;">Enviar</button>
+
+    <script>
+        // Código exacto de tu guía
+        const chatSocket = new WebSocket('ws://' + window.location.host + '/ws/chat/general/');
+
+        chatSocket.onopen = function(e) { console.log('✅ WebSocket conectado'); };
+        chatSocket.onclose = function(e) { console.error('❌ WebSocket cerrado'); };
+        chatSocket.onerror = function(e) { console.error('Error en WebSocket:', e); };
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            console.log('Mensaje recibido:', data);
+            if (data.type === 'message' || data.message) {
+                addMessage(data.username || 'Usuario', data.message);
+            }
+        };
+
+        function sendMessage(message) {
+            chatSocket.send(JSON.stringify({
+                'message': message,
+                'username': 'Admin' // Tu nombre
+            }));
+        }
+
+        function addMessage(username, message) {
+            const messagesDiv = document.getElementById('chat-messages');
+            messagesDiv.innerHTML += `<p><strong>${username}:</strong> ${message}</p>`;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // Auto-scroll
+        }
+
+        // Conectar el botón HTML con tu JS
+        function enviarMensajeBtn() {
+            const input = document.getElementById('mensaje-input');
+            if (input.value.trim() !== '') {
+                sendMessage(input.value);
+                input.value = ''; 
+            }
+        }
+    </script>
+</body>
+</html>

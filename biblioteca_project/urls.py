@@ -5,9 +5,11 @@ from libros import oauth_views  # IMPORTANTE: Importar tus vistas de OAuth
 from graphene_django.views import GraphQLView
 from django.views.decorators.csrf import csrf_exempt
 from libros.jwt_views import CustomTokenObtainPairView
+from libros.web_views import chat_view  
+
 urlpatterns = [
     path('admin/', admin.site.urls),
-
+        
     # JWT personalizado (Configuración según tu guía)
     path('auth/jwt/login/', CustomTokenObtainPairView.as_view(), name='jwt_login'),
 
@@ -32,4 +34,5 @@ urlpatterns = [
     # 4. GraphQL (Con protección CSRF desactivada para pruebas en GraphiQL)
     path('graphql/', csrf_exempt(GraphQLView.as_view(graphiql=True))),
     path('o/', include('oauth2_provider.urls', namespace='oauth2_provider')),
+    path('chat/', chat_view, name='chat'),
 ]
